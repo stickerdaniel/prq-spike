@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "head_sha": "4444444444444444444444444444444444444444",
+  "criteria": [
+    {
+      "id": "problem_stated",
+      "status": "fail",
+      "explanation": "Frozen judgment.",
+      "requested_change": "Fix it."
+    },
+    {
+      "id": "problem_impact",
+      "status": "fail",
+      "explanation": "Frozen judgment.",
+      "requested_change": "Fix it."
+    },
+    {
+      "id": "problem_issue_link",
+      "status": "fail",
+      "explanation": "Frozen judgment.",
+      "requested_change": "Fix it."
+    },
+    {
+      "id": "summary_what",
+      "status": "fail",
+      "explanation": "Frozen judgment.",
+      "requested_change": "Fix it."
+    },
+    {
+      "id": "summary_matches_diff",
+      "status": "fail",
+      "explanation": "Frozen judgment.",
+      "requested_change": "Fix it."
+    },
+    {
+      "id": "verification_how",
+      "status": "fail",
+      "explanation": "Frozen judgment.",
+      "requested_change": "Fix it."
+    },
+    {
+      "id": "verification_tests",
+      "status": "fail",
+      "explanation": "Frozen judgment.",
+      "requested_change": "Fix it."
+    },
+    {
+      "id": "verification_media",
+      "status": "fail",
+      "explanation": "Frozen judgment.",
+      "requested_change": "Fix it."
+    },
+    {
+      "id": "prompt_matches",
+      "status": "fail",
+      "explanation": "Frozen judgment.",
+      "requested_change": "Fix it."
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "head_sha": "4444444444444444444444444444444444444444",
+  "criteria": [
+    {
+      "id": "problem_stated",
+      "status": "pass",
+      "explanation": "Frozen judgment.",
+      "requested_change": ""
+    },
+    {
+      "id": "problem_impact",
+      "status": "pass",
+      "explanation": "Frozen judgment.",
+      "requested_change": ""
+    },
+    {
+      "id": "problem_issue_link",
+      "status": "pass",
+      "explanation": "Frozen judgment.",
+      "requested_change": ""
+    },
+    {
+      "id": "summary_what",
+      "status": "pass",
+      "explanation": "Frozen judgment.",
+      "requested_change": ""
+    },
+    {
+      "id": "summary_matches_diff",
+      "status": "pass",
+      "explanation": "Frozen judgment.",
+      "requested_change": ""
+    },
+    {
+      "id": "verification_how",
+      "status": "pass",
+      "explanation": "Frozen judgment.",
+      "requested_change": ""
+    },
+    {
+      "id": "verification_tests",
+      "status": "pass",
+      "explanation": "Frozen judgment.",
+      "requested_change": ""
+    },
+    {
+      "id": "verification_media",
+      "status": "pass",
+      "explanation": "Frozen judgment.",
+      "requested_change": ""
+    },
+    {
+      "id": "prompt_matches",
+      "status": "pass",
+      "explanation": "Frozen judgment.",
+      "requested_change": ""
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "linkedin-mcp-server-pr1415.md": [
+    {
+      "id": "summary_filled",
+      "status": "pass",
+      "explanation": "The '## Summary' section has content.",
+      "requested_change": ""
+    },
+    {
+      "id": "verification_filled",
+      "status": "fail",
+      "explanation": "The description has no '## Verification' section.",
+      "requested_change": "Add a '## Verification' section and fill it in."
+    },
+    {
+      "id": "prompt_filled",
+      "status": "pass",
+      "explanation": "The '## Synthetic prompt' section has a quoted prompt.",
+      "requested_change": ""
+    }
+  ],
+  "linkedin-mcp-server-pr1480.md": [
+    {
+      "id": "summary_filled",
+      "status": "fail",
+      "explanation": "The '## Summary' section only holds the template placeholder.",
+      "requested_change": "Replace the placeholder with what the change does."
+    },
+    {
+      "id": "verification_filled",
+      "status": "fail",
+      "explanation": "The '## Verification' section only holds the template placeholder.",
+      "requested_change": "Replace the placeholder with how you checked the change."
+    },
+    {
+      "id": "prompt_filled",
+      "status": "fail",
+      "explanation": "The '## Synthetic prompt' section has no filled-in '> ...' quote line.",
+      "requested_change": "Write the request a coding agent would need for this change after the '>'."
+    }
+  ],
+  "linkedin-mcp-server-pr1521.md": [
+    {
+      "id": "summary_filled",
+      "status": "pass",
+      "explanation": "The '## Summary' section has content.",
+      "requested_change": ""
+    },
+    {
+      "id": "verification_filled",
+      "status": "pass",
+      "explanation": "The '## Verification' section has content.",
+      "requested_change": ""
+    },
+    {
+      "id": "prompt_filled",
+      "status": "pass",
+      "explanation": "The '## Synthetic prompt' section has a quoted prompt.",
+      "requested_change": ""
+    }
+  ],
+  "linkedin-mcp-server-pr1530.md": [
+    {
+      "id": "summary_filled",
+      "status": "pass",
+      "explanation": "The '## Summary' section has content.",
+      "requested_change": ""
+    },
+    {
+      "id": "verification_filled",
+      "status": "pass",
+      "explanation": "The '## Verification' section has content.",
+      "requested_change": ""
+    },
+    {
+      "id": "prompt_filled",
+      "status": "pass",
+      "explanation": "The '## Synthetic prompt' section has a quoted prompt.",
+      "requested_change": ""
+    }
+  ],
+  "linkedin-mcp-server-pr1561.md": [
+    {
+      "id": "summary_filled",
+      "status": "pass",
+      "explanation": "The '## Summary' section has content.",
+      "requested_change": ""
+    },
+    {
+      "id": "verification_filled",
+      "status": "pass",
+      "explanation": "The '## Verification' section has content.",
+      "requested_change": ""
+    },
+    {
+      "id": "prompt_filled",
+      "status": "fail",
+      "explanation": "The description has no '## Synthetic prompt' section.",
+      "requested_change": "Add a '## Synthetic prompt' section with the request as a '> ...' quote."
+    }
+  ]
+}
