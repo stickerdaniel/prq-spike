@@ -1,0 +1,67 @@
+name: mock acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.4.5
+  GVISOR_RELEASE: 20261207.3
+  GVISOR_SHA512: 6cad8708a0adcbf4e197749c8e32247f0ece8f9c9871182a96a09f32688aded71b5511fae22e7091d99153d478de6037518b4fffac47f4bd28fa35388914f6b9
+  HERDR_VERSION: v0.9.5
+  HERDR_SHA256: 14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d
+
+jobs:
+  mock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check the copy against its source tree
+        run: |
+          want="$(sed -n 's/.*"tree":"\([0-9a-f]*\)".*/\1/p' reviewer-source.json)"
+          got="$(git rev-parse HEAD:reviewer)"
+          echo "source $(cat reviewer-source.json), copy tree $got"
+          test "$want" = "$got"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Install gVisor and Herdr
+        working-directory: ${{ runner.temp }}
+        run: |
+          base="https://storage.googleapis.com/gvisor/releases/release/$GVISOR_RELEASE/x86_64"
+          curl -fsSL -o gvisor.tar.bz2 "$base/gvisor.tar.bz2"
+          echo "$GVISOR_SHA512  gvisor.tar.bz2" | sha512sum -c -
+          tar -xjf gvisor.tar.bz2
+          sudo install -m 755 runsc /usr/local/bin/runsc-prq
+          sudo /usr/local/bin/runsc-prq install --runtime runsc-prq -- --host-uds=open
+          sudo systemctl restart docker
+          curl -fsSL -o herdr "https://github.com/ogulcancelik/herdr/releases/download/$HERDR_VERSION/herdr-linux-x86_64"
+          echo "$HERDR_SHA256  herdr" | sha256sum -c -
+          chmod 755 herdr
+
+      - name: Unit tests
+        working-directory: reviewer
+        run: |
+          bun install --frozen-lockfile
+          bun run check
+          bun test
+
+      - name: Mock review under gVisor
+        working-directory: reviewer
+        env:
+          HERDR: ${{ runner.temp }}/herdr
+        run: bash acceptance/mock-run.sh
