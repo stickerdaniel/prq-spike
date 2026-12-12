@@ -1,2 +1,2 @@
 def feature_f():
-    return "f2"
+    return "f3"
