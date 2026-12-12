@@ -84,9 +84,11 @@ jobs:
         id: mock
         env:
           BODY: ${{ github.event.comment.body }}
+          ASSOCIATION: ${{ github.event.comment.author_association }}
           PRQ_MOCK_MARKER: ${{ secrets.PRQ_UPSTREAM_TOKEN }}
         run: |
           mode="$(printf '%s\n' "$BODY" | tr -d '\r' | sed -n 's/^mock: \([a-z0-9-]*\)$/\1/p' | head -n 1)"
+          if [ "$ASSOCIATION" != OWNER ]; then mode=""; fi
           mode="${mode:-ok}"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           case "$mode" in
@@ -95,7 +97,9 @@ jobs:
               if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then echo "mode ok-then-abort: attempt $GITHUB_RUN_ATTEMPT fails before the upload"; exit 1; fi
               mode=ok ;;
             scopes) mode=ok ;;
-            hold-*) echo "barrier: holding the review job for ${mode#hold-} s"; sleep "${mode#hold-}"; echo "barrier released" ;;
+            hold-*)
+              secs="${mode#hold-}"; [ "$secs" -le 600 ] || secs=600
+              echo "barrier: holding the review job for $secs s"; sleep "$secs"; echo "barrier released" ;;
           esac
           PRQ_MOCK_MODE="$mode" PRQ_MOCK_PORT=18080 PRQ_MOCK_REQUEST="$RUNNER_TEMP/prq-run/output/request.json" PRQ_MOCK_LOG="$RUNNER_TEMP/mock.jsonl" \
             nohup bun trusted/acceptance/hosted-mock.ts > "$RUNNER_TEMP/mock.out" 2>&1 &
@@ -195,7 +199,7 @@ jobs:
           path: ${{ runner.temp }}/result
 
       - name: "Spike only: probe the publish job"
-        if: "contains(github.event.comment.body, 'mock: scopes')"
+        if: "github.event.comment.author_association == 'OWNER' && contains(github.event.comment.body, 'mock: scopes')"
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PROBE_SECRET: ${{ secrets.PRQ_UPSTREAM_TOKEN }}
