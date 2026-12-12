@@ -32,7 +32,6 @@ export const InfrastructureReason = Schema.Literals([
   "out_of_memory",
   "budget_exceeded",
   "upstream_incomplete",
-  "upstream_refused",
   "report_missing",
   "report_invalid",
 ])

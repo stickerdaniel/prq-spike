@@ -48,8 +48,8 @@ const fake = (script: Script) => {
 const runAsync = async (script: Script) => {
   const { herdr, calls } = fake(script)
   const exit = await Effect.runPromiseExit(runAgent(herdr, profile, ["--model", "m"], "Review it.", timing))
-  const reason = Exit.isFailure(exit) ? (exit.cause.reasons.find((r) => r._tag === "Fail") as { error: DriverFailure } | undefined)?.error.reason : "ok"
-  return { reason, calls }
+  const error = Exit.isFailure(exit) ? (exit.cause.reasons.find((r) => r._tag === "Fail") as { error: DriverFailure } | undefined)?.error : undefined
+  return { reason: error?.reason ?? "ok", detail: error?.detail, calls }
 }
 
 const keys = (calls: string[][]) => calls.filter((c) => c[0] === "pane" && c[1] === "send-keys").map((c) => c.slice(3))
@@ -119,6 +119,12 @@ test("a prompt that starts no work is stalled, and is not resubmitted", async ()
 // AI-written (Claude Opus 5.5 in Claude Code).
 test("a prompt that times out", async () => {
   expect((await runAsync({ screens: [READY], prompt: err("timeout") })).reason).toBe("timeout")
+})
+
+// AI-written (Claude Opus 5.5 in Claude Code).
+test("a prompt that fails without a herdr timeout is a runtime failure with its code", async () => {
+  expect(await runAsync({ screens: [READY], prompt: { code: 128, stdout: "", stderr: "" } })).toMatchObject({ reason: "runtime_unavailable", detail: "exit 128" })
+  expect(await runAsync({ screens: [READY], prompt: err("agent_not_running") })).toMatchObject({ reason: "runtime_unavailable", detail: "agent_not_running" })
 })
 
 // AI-written (Claude Opus 5.5 in Claude Code).

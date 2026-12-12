@@ -99,7 +99,7 @@ const submit = (herdr: Herdr, prompt: string, timing: Timing) =>
       const code = errorCode(result)
       if (code === "agent_blocked") return yield* failure("agent_blocked", "blocked before the prompt")
       if (code === "agent_prompt_stalled") return yield* failure("agent_prompt_stalled", "no work observed after the prompt")
-      return yield* failure("timeout", code)
+      return yield* failure(code === "timeout" ? "timeout" : "runtime_unavailable", code)
     }
     const state = parse(AgentState, result.stdout)
     const settled = state._tag === "Some" ? state.value.result.agent.agent_status : "unknown"
