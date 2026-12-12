@@ -113,6 +113,18 @@ test("the trusted checkout is a self-contained repository at the trusted revisio
   expect(await readFile(join(target, ".git/objects/info/alternates"), "utf8").catch(() => "none")).toBe("none")
 })
 
+// AI-written (Claude Opus 5.5 in Claude Code).
+test("a trusted repository given as a relative path checks out like an absolute one", async () => {
+  const cwd = process.cwd()
+  process.chdir(root)
+  try {
+    expect(reason(await run(checkoutTrusted("repo", base, join(root, "trusted-relative"))))).toBe("ok")
+  } finally {
+    process.chdir(cwd)
+  }
+  expect(sh("git rev-parse HEAD", join(root, "trusted-relative"))).toBe(base)
+})
+
 for (const name of ["..", ".git", ".GIT"]) {
   // AI-written (Claude Opus 5.5 in Claude Code).
   test(`a tree entry named ${name} is unsupported and writes nothing outside the target`, async () => {

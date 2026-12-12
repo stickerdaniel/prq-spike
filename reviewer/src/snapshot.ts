@@ -1,5 +1,5 @@
 import { chmod, mkdir, stat, writeFile } from "node:fs/promises"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { Data, Effect } from "effect"
 
 export class SnapshotError extends Data.TaggedError("SnapshotError")<{
@@ -152,7 +152,7 @@ export const checkoutTrusted = (repo: string, sha: string, target: string) =>
   Effect.gen(function* () {
     yield* Effect.promise(() => mkdir(target, { recursive: true }))
     yield* git(target, ["init", "--quiet"])
-    yield* git(target, ["fetch", "--quiet", "--depth", "1", `file://${repo}`, sha])
+    yield* git(target, ["fetch", "--quiet", "--depth", "1", `file://${resolve(repo)}`, sha])
     yield* git(target, ["-c", "advice.detachedHead=false", "checkout", "--quiet", "--detach", "FETCH_HEAD"])
     yield* verifyHead(target, "HEAD", sha)
   })
