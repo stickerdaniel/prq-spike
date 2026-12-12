@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Effect, Exit, Fiber } from "effect"
@@ -15,6 +15,7 @@ const mounts = Object.fromEntries(
     }),
   ),
 ) as Record<"workspace" | "candidate" | "output" | "socketDir", string>
+await chmod(mounts.output, 0o777)
 await writeFile(join(root, "herdr"), "")
 await writeFile(join(root, "prq"), "")
 
