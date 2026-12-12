@@ -95,6 +95,7 @@ jobs:
               if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then echo "mode ok-then-abort: attempt $GITHUB_RUN_ATTEMPT fails before the upload"; exit 1; fi
               mode=ok ;;
             scopes) mode=ok ;;
+            hold-*) echo "barrier: holding the review job for ${mode#hold-} s"; sleep "${mode#hold-}"; echo "barrier released" ;;
           esac
           PRQ_MOCK_MODE="$mode" PRQ_MOCK_PORT=18080 PRQ_MOCK_REQUEST="$RUNNER_TEMP/prq-run/output/request.json" PRQ_MOCK_LOG="$RUNNER_TEMP/mock.jsonl" \
             nohup bun trusted/acceptance/hosted-mock.ts > "$RUNNER_TEMP/mock.out" 2>&1 &
