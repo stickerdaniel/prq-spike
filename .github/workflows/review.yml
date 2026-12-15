@@ -86,8 +86,42 @@ jobs:
           BODY: ${{ github.event.comment.body }}
           ASSOCIATION: ${{ github.event.comment.author_association }}
           PRQ_MOCK_MARKER: ${{ secrets.PRQ_UPSTREAM_TOKEN }}
+          PRQ_LIVE_AUTH: ${{ secrets.PRQ_LIVE_AUTH }}
         run: |
           mode="$(printf '%s\n' "$BODY" | tr -d '\r' | sed -n 's/^mock: \([a-z0-9-]*\)$/\1/p' | head -n 1)"
+          if [ "$ASSOCIATION" = OWNER ] && [ "$mode" = live ]; then
+            echo "mode=live" >> "$GITHUB_OUTPUT"
+            test -n "$PRQ_LIVE_AUTH"
+            live="$RUNNER_TEMP/live"
+            mkdir -m 700 "$live" "$live/auth"
+            (umask 077; printf '%s' "$PRQ_LIVE_AUTH" | base64 -d > "$live/auth/claude-live.json")
+            (umask 077; cat > "$live/config.yaml" <<EOF
+          config-version: 8
+          server:
+            host: "127.0.0.1"
+            port: 18080
+            kv-store:
+              disabled: true
+          oauth:
+            auth-dir: "$live/auth"
+          access:
+            api-keys:
+              - "$PRQ_MOCK_MARKER"
+          routing:
+            retry:
+              request-retry: 0
+              max-retry-credentials: 1
+          EOF
+            )
+            HOME="$live" nohup "$RUNNER_TEMP/cliproxy/cli-proxy-api" --config "$live/config.yaml" > /dev/null 2>&1 &
+            for _ in $(seq 100); do
+              code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $PRQ_MOCK_MARKER" http://127.0.0.1:18080/v1/models || true)"
+              [ "$code" = 200 ] && break; sleep 0.1
+            done
+            echo "CLIProxyAPI $CLIPROXY_VERSION ready: $code"
+            test "$code" = 200
+            exit 0
+          fi
           if [ "$ASSOCIATION" != OWNER ]; then mode=""; fi
           mode="${mode:-ok}"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
