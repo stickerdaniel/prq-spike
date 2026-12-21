@@ -163,3 +163,9 @@
 4. **E1** ([#51](https://github.com/sohanksome/PR-message-quality-assurance-bot/pull/51)): [approved](https://github.com/sohanksome/PR-message-quality-assurance-bot/pull/51#pullrequestreview-6391632115) on 17 Dec and [again after the revision](https://github.com/sohanksome/PR-message-quality-assurance-bot/pull/51#pullrequestreview-6393614054); merged by Daniel on 20 Dec
 
 **Led by:** sohanksome
+
+## 2026-12-21: The agent can use the repository's skills
+**What:** The Claude profile adds the Skill tool, so the agent can load the skills the repository keeps under `.claude/skills` at the trusted revision.\
+**Why:** The 9 Dec decision says the agent works with the repository's setup, skills included. Since [#42](https://github.com/sohanksome/Comb/pull/42), the profile allowed only Read, Glob, Grep and Write, and Claude Code loads skills only through the Skill tool. Skills come from the trusted revision, never from the PR, and without a shell they only add instructions.\
+**Alternative rejected:** Keeping skills off until the agent can run commands.\
+**Led by:** Daniel
