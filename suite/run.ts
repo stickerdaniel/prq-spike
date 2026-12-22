@@ -74,4 +74,5 @@ const result = await Effect.runPromise(program.pipe(Effect.provide(forge), Effec
 await Bun.write(out, encodeResult(result))
 const { outcome } = result
 console.log(`#${pr} attempt ${attempt}: ${outcome._tag === "reviewed" ? "reviewed" : `infrastructure ${outcome.reason}`}`)
-process.exit(outcome._tag === "infrastructure" && outcome.reason !== "report_invalid" ? 75 : 0)
+const final = ["report_missing", "report_invalid", "budget_exceeded"]
+process.exit(outcome._tag === "infrastructure" && !final.includes(outcome.reason) ? 75 : 0)
