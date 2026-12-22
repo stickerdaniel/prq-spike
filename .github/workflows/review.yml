@@ -11,8 +11,8 @@ concurrency:
 permissions: {}
 
 env:
-  PRQ_SOURCE_REPOSITORY: stickerdaniel/prq-spike
-  PRQ_SOURCE_SHA: 0ded32cab8567cb6c27affd8fa34fb1bb39fda58
+  PRQ_SOURCE_REPOSITORY: sohanksome/Comb
+  PRQ_SOURCE_SHA: 777a62ff751fd6c7504c316b6a991e5b688ae6a9
   BUN_VERSION: 1.4.5
   GVISOR_RELEASE: 20261207.3
   GVISOR_SHA512: 6cad8708a0adcbf4e197749c8e32247f0ece8f9c9871182a96a09f32688aded71b5511fae22e7091d99153d478de6037518b4fffac47f4bd28fa35388914f6b9
@@ -23,7 +23,9 @@ env:
 
 jobs:
   review:
-    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/review')
+    if: >-
+      github.event.issue.pull_request && startsWith(github.event.comment.body, '/review') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: prq
@@ -37,6 +39,7 @@ jobs:
       - name: Check out the trusted revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
           path: trusted
@@ -75,102 +78,53 @@ jobs:
           chmod 755 herdr
           curl -fsSL -o cliproxy.tar.gz "https://github.com/router-for-me/CLIProxyAPI/releases/download/v$CLIPROXY_VERSION/CLIProxyAPI_${CLIPROXY_VERSION}_linux_amd64.tar.gz"
           echo "$CLIPROXY_SHA256  cliproxy.tar.gz" | sha256sum -c -
-          mkdir cliproxy && tar -xzf cliproxy.tar.gz -C cliproxy
           mkdir -p prq-run/output
           sudo mount -t tmpfs -o "size=16m,uid=$(id -u),gid=$(id -g),mode=0777" tmpfs prq-run/output
-          "$RUNNER_TEMP/prq" doctor --output-dir prq-run/output --max-output-bytes 33554432
-
-      - name: "Spike only: start the mock provider"
-        id: mock
-        env:
-          BODY: ${{ github.event.comment.body }}
-          ASSOCIATION: ${{ github.event.comment.author_association }}
-          PRQ_MOCK_MARKER: ${{ secrets.PRQ_UPSTREAM_TOKEN }}
-          PRQ_LIVE_AUTH: ${{ secrets.PRQ_LIVE_AUTH }}
-        run: |
-          mode="$(printf '%s\n' "$BODY" | tr -d '\r' | sed -n 's/^mock: \([a-z0-9-]*\)$/\1/p' | head -n 1)"
-          if [ "$ASSOCIATION" = OWNER ] && [ "$mode" = live ]; then
-            echo "mode=live" >> "$GITHUB_OUTPUT"
-            test -n "$PRQ_LIVE_AUTH"
-            live="$RUNNER_TEMP/live"
-            mkdir -m 700 "$live" "$live/auth"
-            (umask 077; printf '%s' "$PRQ_LIVE_AUTH" | base64 -d > "$live/auth/claude-live.json")
-            (umask 077; cat > "$live/config.yaml" <<EOF
-          config-version: 8
-          server:
-            host: "127.0.0.1"
-            port: 18080
-            kv-store:
-              disabled: true
-          oauth:
-            auth-dir: "$live/auth"
-          access:
-            api-keys:
-              - "$PRQ_MOCK_MARKER"
-          routing:
-            retry:
-              request-retry: 0
-              max-retry-credentials: 1
-          EOF
-            )
-            HOME="$live" nohup "$RUNNER_TEMP/cliproxy/cli-proxy-api" --config "$live/config.yaml" > /dev/null 2>&1 &
-            for _ in $(seq 100); do
-              code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $PRQ_MOCK_MARKER" http://127.0.0.1:18080/v1/models || true)"
-              [ "$code" = 200 ] && break; sleep 0.1
-            done
-            echo "CLIProxyAPI $CLIPROXY_VERSION ready: $code"
-            test "$code" = 200
-            exit 0
-          fi
-          if [ "$ASSOCIATION" != OWNER ]; then mode=""; fi
-          mode="${mode:-ok}"
-          echo "mode=$mode" >> "$GITHUB_OUTPUT"
-          case "$mode" in
-            abort) echo "mode abort: the review job fails before the upload"; exit 1 ;;
-            ok-then-abort)
-              if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then echo "mode ok-then-abort: attempt $GITHUB_RUN_ATTEMPT fails before the upload"; exit 1; fi
-              mode=ok ;;
-            scopes) mode=ok ;;
-            hold-*)
-              secs="${mode#hold-}"; [ "$secs" -le 600 ] || secs=600
-              echo "barrier: holding the review job for $secs s"; sleep "$secs"; echo "barrier released" ;;
-          esac
-          PRQ_MOCK_MODE="$mode" PRQ_MOCK_PORT=18080 PRQ_MOCK_REQUEST="$RUNNER_TEMP/prq-run/output/request.json" PRQ_MOCK_LOG="$RUNNER_TEMP/mock.jsonl" \
-            nohup bun trusted/acceptance/hosted-mock.ts > "$RUNNER_TEMP/mock.out" 2>&1 &
-          for _ in $(seq 100); do grep -q MOCK_READY "$RUNNER_TEMP/mock.out" 2>/dev/null && break; sleep 0.1; done
-          cat "$RUNNER_TEMP/mock.out"
-          grep -q MOCK_READY "$RUNNER_TEMP/mock.out"
-
-      - name: "Spike only: probe the review token"
-        if: steps.mock.outputs.mode == 'scopes'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.issue.number }}
-        run: |
-          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
-          code() { curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' "$@"; }
-          read_pull="$(code "$api/pulls/$PR")"
-          read_permission="$(code "$api/collaborators/$GITHUB_ACTOR/permission")"
-          create_comment="$(code -X POST -d '{"body":"scope probe"}' "$api/issues/$PR/comments")"
-          create_ref="$(code -X POST -d "{\"ref\":\"refs/heads/prq-scope-probe-$GITHUB_RUN_ID\",\"sha\":\"$GITHUB_SHA\"}" "$api/git/refs")"
-          echo "review token: read_pull=$read_pull read_permission=$read_permission create_comment=$create_comment create_ref=$create_ref"
-          test "$read_pull" = 200 && test "$read_permission" = 200 && test "$create_comment" = 403 && test "$create_ref" = 403
+          "$RUNNER_TEMP/prq" doctor --output-dir prq-run/output --max-output-bytes 16777216
 
       - name: Review
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          PRQ_UPSTREAM_TOKEN: ${{ secrets.PRQ_UPSTREAM_TOKEN }}
-          PRQ_CLIPROXY: ${{ runner.temp }}/cliproxy/cli-proxy-api
+          TMPDIR: ${{ runner.temp }}
+          MODE: ${{ vars.PRQ_MODE || 'mock' }}
+          PRQ_LIVE_AUTH: ${{ vars.PRQ_MODE == 'live' && secrets.PRQ_LIVE_AUTH || '' }}
           PR: ${{ github.event.issue.number }}
           COMMENT: ${{ github.event.comment.id }}
         run: |
-          agent="$(sed -n 's/^agent *= *"\([a-z0-9-]*\)"$/\1/p' trusted/.prq/config.toml)"
+          case "$MODE" in
+            live) ;;
+            abort) exit 1 ;;
+            mock|fail500)
+              port_file="$(mktemp "$RUNNER_TEMP/provider.XXXXXX")"
+              env -i PATH="$PATH" bun prq-src/reviewer/acceptance/hosted-mock.ts "$RUNNER_TEMP/prq-run/output/request.json" "$MODE" > "$port_file" &
+              mock_pid=$!
+              trap 'kill "$mock_pid" 2>/dev/null || true; wait "$mock_pid" || true; rm -f "$port_file"' EXIT
+              for _ in {1..100}; do
+                if [ -s "$port_file" ]; then break; fi
+                kill -0 "$mock_pid"
+                sleep 0.1
+              done
+              read -r PRQ_MOCK_PORT < "$port_file"
+              export PRQ_MOCK_PORT
+              ;;
+            *) exit 2 ;;
+          esac
           "$RUNNER_TEMP/prq" review --repo "$GITHUB_REPOSITORY" --pr "$PR" --trigger-comment "$COMMENT" \
             --trusted-sha "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
             --out "$RUNNER_TEMP/result.json" --repo-dir trusted --work-dir "$RUNNER_TEMP/prq-run" \
             --config trusted/.prq/config.toml --criteria trusted/.prq/criteria.json \
-            --profile "prq-src/reviewer/profiles/$agent.toml" --image prq-agent:local \
-            --herdr "$RUNNER_TEMP/herdr" --prq "$RUNNER_TEMP/prq"
+            --profile "prq-src/reviewer/profiles/claude.toml" --image prq-agent:local \
+            --herdr "$RUNNER_TEMP/herdr" --prq "$RUNNER_TEMP/prq" \
+            --cliproxy-archive "$RUNNER_TEMP/cliproxy.tar.gz"
+
+      - name: Verify cleanup
+        if: always()
+        run: |
+          output="$RUNNER_TEMP/prq-run/output"
+          if mountpoint -q "$output"; then sudo umount "$output"; fi
+          test -z "$(docker ps -aq --filter label=prq.review)"
+          if pgrep -x cli-proxy-api; then exit 1; fi
+          test -z "$(find "$RUNNER_TEMP" -maxdepth 1 \( -name 'prq-sidecar-*' -o -name 'prq-uds-*' \) -print -quit)"
 
       - name: Upload the result
         id: upload
@@ -181,18 +135,11 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: "Spike only: show the mock log"
-        if: always()
-        run: |
-          cat "$RUNNER_TEMP/mock.jsonl" 2>/dev/null || echo "no mock log"
-          jq -c '{outcome: .outcome._tag, reason: .outcome.reason, detail: .outcome.detail, review: .review, requested_by, usage}' "$RUNNER_TEMP/result.json" 2>/dev/null || echo "no result.json"
-          echo "prq containers left: $(docker ps --all --quiet --filter label=prq.review | wc -l)"
-          df -k "$RUNNER_TEMP/prq-run/output" "$RUNNER_TEMP" / 2>/dev/null || true
-          free -m
-
   publish:
     needs: review
-    if: always() && github.event.issue.pull_request && startsWith(github.event.comment.body, '/review')
+    if: >-
+      always() && github.event.issue.pull_request && startsWith(github.event.comment.body, '/review') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -203,6 +150,7 @@ jobs:
       - name: Check out the trusted revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
           path: trusted
 
@@ -225,6 +173,7 @@ jobs:
           bun build --compile --target=bun-linux-x64 src/cli.ts --outfile "$RUNNER_TEMP/prq"
 
       - name: Download the result
+        id: download
         if: needs.review.result == 'success' && needs.review.outputs.artifact != ''
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -232,25 +181,18 @@ jobs:
           name: ${{ needs.review.outputs.artifact }}
           path: ${{ runner.temp }}/result
 
-      - name: "Spike only: probe the publish job"
-        if: "github.event.comment.author_association == 'OWNER' && contains(github.event.comment.body, 'mock: scopes')"
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PROBE_SECRET: ${{ secrets.PRQ_UPSTREAM_TOKEN }}
-        run: |
-          create_ref="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' -X POST -d "{\"ref\":\"refs/heads/prq-scope-probe-$GITHUB_RUN_ID\",\"sha\":\"$GITHUB_SHA\"}" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/git/refs")"
-          echo "publish job: secret_length=${#PROBE_SECRET} create_ref=$create_ref"
-          test -z "$PROBE_SECRET" && test "$create_ref" = 403
-
       - name: Publish
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PR: ${{ github.event.issue.number }}
           COMMENT: ${{ github.event.comment.id }}
           ARTIFACT: ${{ needs.review.outputs.artifact }}
+          DOWNLOADED: ${{ steps.download.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           attempt="${ARTIFACT#prq-result-}"
+          result="$RUNNER_TEMP/missing.json"
+          if [ "$DOWNLOADED" = success ]; then result="$RUNNER_TEMP/result/result.json"; fi
           "$RUNNER_TEMP/prq" publish --repo "$GITHUB_REPOSITORY" --pr "$PR" --trigger-comment "$COMMENT" \
             --trusted-sha "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --run-attempt "${attempt:-$GITHUB_RUN_ATTEMPT}" \
-            --result "$RUNNER_TEMP/result/result.json" --criteria trusted/.prq/criteria.json --run-url "$RUN_URL"
+            --result "$result" --criteria trusted/.prq/criteria.json --run-url "$RUN_URL"
