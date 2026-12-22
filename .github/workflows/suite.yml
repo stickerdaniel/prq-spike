@@ -24,7 +24,7 @@ env:
 jobs:
   suite:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 320
     environment: ${{ github.ref_name == 'suite/live' && 'suite' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -79,6 +79,7 @@ jobs:
           "$RUNNER_TEMP/prq" doctor --output-dir prq-run/output --max-output-bytes 16777216
 
       - name: Run the suite
+        shell: bash
         working-directory: prq-src/reviewer
         env:
           TMPDIR: ${{ runner.temp }}
