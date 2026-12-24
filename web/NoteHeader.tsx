@@ -9,8 +9,7 @@ export function NoteHeader({ note, onEdit }: Props) {
 
   async function share() {
     const link = await createShareLink(note.id)
-    console.log("share link", link)
-    if (!link.ok) return setMessage("Something went wrong.")
+    if (!link.ok) return setMessage("The link couldn't be created. Check your connection and press Share again.")
     await navigator.clipboard.writeText(link.url)
     setMessage("Link copied.")
   }
@@ -19,9 +18,7 @@ export function NoteHeader({ note, onEdit }: Props) {
     <header>
       <h2>{note.title}</h2>
       <Button onClick={onEdit}>Edit</Button>
-      <button style={{ background: "#2370cd", color: "white" }} onClick={share}>
-        Share
-      </button>
+      <Button onClick={share}>Share</Button>
       <p role="status">{message}</p>
     </header>
   )
